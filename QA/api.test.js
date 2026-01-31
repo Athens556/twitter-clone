@@ -198,4 +198,36 @@ describe('Twitter Clone API Automation', () => {
             throw error;
         }
     });
+
+    test('13. Verify Self-Visibility', async () => {
+        try {
+            // 1. Create Tweets with different visibilities
+            const pub = await axios.post(`${API_URL}/tweets`, { content: 'Public for self', visibility: 'public' }, { headers: { Authorization: `Bearer ${token}` } });
+            const fol = await axios.post(`${API_URL}/tweets`, { content: 'Followers for self', visibility: 'followers' }, { headers: { Authorization: `Bearer ${token}` } });
+            const pvt = await axios.post(`${API_URL}/tweets`, { content: 'Private for self', visibility: 'private' }, { headers: { Authorization: `Bearer ${token}` } });
+
+            // 2. Fetch Feed
+            const feedRes = await axios.get(`${API_URL}/tweets`, { headers: { Authorization: `Bearer ${token}` } });
+            const feedIds = feedRes.data.map(t => t.id);
+
+            expect(feedIds).toContain(pub.data.id);
+            expect(feedIds).toContain(fol.data.id);
+            expect(feedIds).toContain(pvt.data.id);
+
+            // 3. Fetch Profile tweets
+            // Use the ID from one of the created tweets
+            const myId = pub.data.userId;
+
+            const profileRes = await axios.get(`${API_URL}/tweets?userId=${myId}`, { headers: { Authorization: `Bearer ${token}` } });
+            const profileIds = profileRes.data.map(t => t.id);
+
+            expect(profileIds).toContain(pub.data.id);
+            expect(profileIds).toContain(fol.data.id);
+            expect(profileIds).toContain(pvt.data.id);
+
+        } catch (error) {
+            console.error('Self-Visibility Test failed:', error.response?.data || error);
+            throw error;
+        }
+    });
 });
