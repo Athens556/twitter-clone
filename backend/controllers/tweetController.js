@@ -66,10 +66,10 @@ exports.getTweets = async (req, res) => {
             const tweets = await Tweet.findAll({
                 where: whereClause,
                 include: [
-                    { model: User, attributes: ['username', 'avatar'] },
+                    { model: User, attributes: ['id', 'username', 'avatar'] },
                     { model: Like },
                     { model: Retweet },
-                    { model: Comment, include: [{ model: User, attributes: ['username', 'avatar'] }] }
+                    { model: Comment, include: [{ model: User, attributes: ['id', 'username', 'avatar'] }] }
                 ],
                 order: [['createdAt', 'DESC']]
             });
@@ -84,13 +84,13 @@ exports.getTweets = async (req, res) => {
                     {
                         model: Tweet,
                         include: [
-                            { model: User, attributes: ['username', 'avatar'] }, // Author of original tweet
+                            { model: User, attributes: ['id', 'username', 'avatar'] }, // Author of original tweet
                             { model: Like },
                             { model: Retweet },
-                            { model: Comment, include: [{ model: User, attributes: ['username', 'avatar'] }] }
+                            { model: Comment, include: [{ model: User, attributes: ['id', 'username', 'avatar'] }] }
                         ]
                     },
-                    { model: User, attributes: ['username', 'avatar'] } // Retweeter (targetUser)
+                    { model: User, attributes: ['id', 'username', 'avatar'] } // Retweeter (targetUser)
                 ],
                 order: [['createdAt', 'DESC']]
             });
@@ -147,12 +147,12 @@ exports.getTweets = async (req, res) => {
                 ]
             },
             include: [
-                { model: User, attributes: ['username', 'avatar'] },
+                { model: User, attributes: ['id', 'username', 'avatar'] },
                 { model: Like },
                 { model: Retweet },
                 {
                     model: Comment,
-                    include: [{ model: User, attributes: ['username', 'avatar'] }]
+                    include: [{ model: User, attributes: ['id', 'username', 'avatar'] }]
                 }
             ],
             order: [['createdAt', 'DESC']]
@@ -226,12 +226,12 @@ exports.getTweetByToken = async (req, res) => {
         const tweet = await Tweet.findOne({
             where: { shareToken },
             include: [
-                { model: User, attributes: ['username', 'avatar'] },
+                { model: User, attributes: ['id', 'username', 'avatar'] },
                 { model: Like },
                 { model: Retweet },
                 {
                     model: Comment,
-                    include: [{ model: User, attributes: ['username', 'avatar'] }]
+                    include: [{ model: User, attributes: ['id', 'username', 'avatar'] }]
                 }
             ]
         });
