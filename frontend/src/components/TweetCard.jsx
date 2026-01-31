@@ -100,6 +100,11 @@ const TweetCard = ({ tweet, onCommentAdded }) => {
                 onClick={(e) => { e.stopPropagation(); window.open(`/profile/${tweet.User?.username}`, '_self'); }}
             />
             <div style={styles.content}>
+                {tweet.retweetedBy && (
+                    <div style={styles.retweetHeader}>
+                        <FaRetweet /> {tweet.retweetedBy.username} Retweeted
+                    </div>
+                )}
                 <div style={styles.header}>
                     <div style={{ flex: 1 }}>
                         <span style={styles.username} onClick={(e) => { e.stopPropagation(); window.open(`/profile/${tweet.User?.username}`, '_self'); }}>{tweet.User?.username}</span>
@@ -115,7 +120,8 @@ const TweetCard = ({ tweet, onCommentAdded }) => {
                         {showMenu && (
                             <div style={styles.menu} onClick={(e) => e.stopPropagation()}>
                                 <button style={styles.menuItem} onClick={handleFollow}>Follow @{tweet.User?.username}</button>
-                                {tweet.User?.id === JSON.parse(localStorage.getItem('user'))?.id && (
+                                {/* Use strict equality if types are guaranteed, but API might return int and localStorage has string. safe to check both or use == */}
+                                {String(tweet.User?.id) === String(JSON.parse(localStorage.getItem('user'))?.id) && (
                                     <button style={{ ...styles.menuItem, color: 'red' }} onClick={() => {
                                         if (window.confirm('Delete this tweet?')) {
                                             axios.delete(`/api/tweets/${tweet.id}`)
@@ -279,6 +285,15 @@ const styles = {
     privateBadge: {
         marginLeft: '10px',
         fontSize: '12px'
+    },
+    retweetHeader: {
+        fontSize: '12px',
+        color: 'var(--secondary-text)',
+        marginBottom: '5px',
+        display: 'flex',
+        alignItems: 'center',
+        gap: '5px',
+        fontWeight: 'bold'
     }
 };
 

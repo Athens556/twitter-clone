@@ -21,6 +21,8 @@ module.exports = (sequelize, DataTypes) => {
             type: DataTypes.ENUM('public', 'followers', 'private'),
             defaultValue: 'public'
         }
+    }, {
+        paranoid: true
     });
 
     return Tweet;
