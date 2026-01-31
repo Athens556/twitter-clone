@@ -78,7 +78,36 @@ exports.unfollowUser = async (req, res) => {
 
         await follow.destroy();
         res.status(200).json({ message: 'Unfollowed' });
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+};
 
+exports.updateUser = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { interests } = req.body;
+
+        if (req.user.id != id) {
+            return res.status(403).json({ error: 'Access denied' });
+        }
+
+        const user = await User.findByPk(id);
+        if (!user) {
+            return res.status(404).json({ error: 'User not found' });
+        }
+
+        if (interests) {
+            user.interests = interests;
+        }
+
+        await user.save();
+
+        // Return updated user without password
+        const updatedUser = user.toJSON();
+        delete updatedUser.password;
+
+        res.json(updatedUser);
     } catch (error) {
         res.status(500).json({ error: error.message });
     }

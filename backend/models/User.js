@@ -26,6 +26,10 @@ module.exports = (sequelize, DataTypes) => {
             type: DataTypes.STRING,
             allowNull: true
         },
+        interests: {
+            type: DataTypes.ARRAY(DataTypes.STRING),
+            defaultValue: []
+        },
         defaultVisibility: {
             type: DataTypes.ENUM('public', 'followers'),
             defaultValue: 'public'

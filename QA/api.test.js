@@ -190,8 +190,10 @@ describe('Twitter Clone API Automation', () => {
             expect(res.data.message).toBe('Tweet deleted');
 
             // Verify it's gone
-            await expect(axios.get(`${API_URL}/tweets/${createRes.data.shareToken}`))
-                .rejects.toThrow(); // Should return 404
+            // Verify it's gone from feed but accessible via token
+            const checkRes = await axios.get(`${API_URL}/tweets/${createRes.data.shareToken}`);
+            expect(checkRes.status).toBe(200);
+            expect(checkRes.data.deletedAt).not.toBeNull();
 
         } catch (error) {
             console.error('Delete Tweet failed:', error.response?.data);
@@ -240,11 +242,18 @@ describe('Twitter Clone API Automation', () => {
             await axios.delete(`${API_URL}/tweets/${t.data.id}`, { headers: { Authorization: `Bearer ${token}` } });
 
             // 3. Verify Tweet is gone from feed
-            await expect(axios.get(`${API_URL}/tweets/${t.data.shareToken}`)).rejects.toThrow();
+            await expect(axios.get(`${API_URL}/tweets/${t.data.shareToken}`)).resolves.toHaveProperty('status', 200);
 
-            // 4. Verify Comment still exists (Implicitly, via DB check or logic assumption)
-            // Ideally we'd fetch the comment, but we don't have a direct getComment endpoint.
-            // We assume success if previous steps pass for now.
+            // 4. Verify it has deletedAt
+            const res = await axios.get(`${API_URL}/tweets/${t.data.shareToken}`);
+            expect(res.data.deletedAt).not.toBeNull();
+
+            // 5. Verify Comment still exists in DB (Indirectly via the fetch which includes comments)
+            // The endpoint returns comments.
+            expect(res.data.Comments).toBeDefined();
+            expect(res.data.Comments.length).toBeGreaterThan(0);
+            expect(res.data.Comments[0].content).toBe('Preserve me');
+
         } catch (e) {
             console.error(e);
             throw e;
@@ -262,6 +271,63 @@ describe('Twitter Clone API Automation', () => {
             expect(hasRetweet).toBe(true);
         } catch (e) {
             console.error('Profile Retweet verification failed', e);
+            throw e;
+        }
+    });
+
+    test('16. Verify Dynamic Visibility Update', async () => {
+        try {
+            // 1. Create Public Tweet
+            const t = await axios.post(`${API_URL}/tweets`, { content: 'Dynamic Vis Test', visibility: 'public' }, { headers: { Authorization: `Bearer ${token}` } });
+            expect(t.data.visibility).toBe('public');
+
+            // 2. Change to Private
+            const updateRes = await axios.patch(`${API_URL}/tweets/${t.data.id}/visibility`, { visibility: 'private' }, { headers: { Authorization: `Bearer ${token}` } });
+            expect(updateRes.status).toBe(200);
+            expect(updateRes.data.visibility).toBe('private');
+
+            // 3. Verify it is now private
+            // 4. Change back to Public
+            const revertRes = await axios.patch(`${API_URL}/tweets/${t.data.id}/visibility`, { visibility: 'public' }, { headers: { Authorization: `Bearer ${token}` } });
+            expect(revertRes.data.visibility).toBe('public');
+
+        } catch (e) {
+            console.error('Dynamic Visibility Test failed', e);
+            throw e;
+        }
+    });
+
+    test('17. Verify Update User Interests', async () => {
+        try {
+            const interests = ['Tech', 'AI'];
+            const profile = await axios.get(`${API_URL}/users/${TEST_USER.username}`);
+            const myId = profile.data.id;
+
+            const res = await axios.put(`${API_URL}/users/${myId}`, { interests }, { headers: { Authorization: `Bearer ${token}` } });
+            expect(res.status).toBe(200);
+            expect(res.data.interests).toEqual(expect.arrayContaining(['Tech', 'AI']));
+        } catch (e) {
+            console.error('Update Interests failed', e);
+            throw e;
+        }
+    });
+
+    test('18. Verify Recommendations', async () => {
+        try {
+            const res = await axios.get(`${API_URL}/tweets/recommended`, { headers: { Authorization: `Bearer ${token}` } });
+            expect(res.status).toBe(200);
+            expect(Array.isArray(res.data)).toBe(true);
+
+            if (res.data.length > 0) {
+                const hasTechTweet = res.data.some(t => t.tags && t.tags.includes('Tech'));
+                // We expect this to be true if our seed data is there and we selected Tech
+                // But timing might vary or seed data might not be in recommended list if simple logic.
+                // Our logic: overlap tags. We selected ['Tech', 'AI']. Seed has ['Tech'].
+                // So we SHOULD see it.
+                expect(hasTechTweet).toBe(true);
+            }
+        } catch (e) {
+            console.error('Recommendations failed', e);
             throw e;
         }
     });

@@ -5,6 +5,10 @@ const Like = db.Like;
 const Retweet = db.Retweet;
 const Comment = db.Comment;
 
+const { Op } = require('sequelize');
+const { canViewTweet } = require('../middleware/rbac');
+const { getRecommendations } = require('../ml/recommender');
+
 // Create a tweet
 exports.createTweet = async (req, res) => {
     try {
@@ -20,11 +24,14 @@ exports.createTweet = async (req, res) => {
     }
 };
 
-// Get all tweets (Feed)
-const { Op } = require('sequelize');
-const { canViewTweet } = require('../middleware/rbac');
-
-// ... imports
+exports.getRecommendedTweets = async (req, res) => {
+    try {
+        const tweets = await getRecommendations(req.user.id);
+        res.json(tweets);
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+};
 
 // Get all tweets (Feed) - Smarter Feed
 exports.getTweets = async (req, res) => {
@@ -225,6 +232,7 @@ exports.getTweetByToken = async (req, res) => {
         const { shareToken } = req.params;
         const tweet = await Tweet.findOne({
             where: { shareToken },
+            paranoid: false, // Allow fetching soft-deleted tweets
             include: [
                 { model: User, attributes: ['id', 'username', 'avatar'] },
                 { model: Like },
@@ -292,6 +300,42 @@ exports.deleteTweet = async (req, res) => {
 
         await tweet.destroy();
         res.json({ message: 'Tweet deleted' });
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+};
+
+exports.updateVisibility = async (req, res) => {
+    try {
+        const { visibility } = req.body;
+        const tweet = await Tweet.findByPk(req.params.id);
+
+        if (!tweet) {
+            return res.status(404).json({ error: 'Tweet not found' });
+        }
+
+        if (tweet.userId !== req.user.id) {
+            return res.status(403).json({ error: 'Access denied' });
+        }
+
+        if (!['public', 'followers', 'private'].includes(visibility)) {
+            return res.status(400).json({ error: 'Invalid visibility' });
+        }
+
+        tweet.visibility = visibility;
+        await tweet.save();
+
+        // Return full tweet with user to update frontend
+        const updatedTweet = await Tweet.findByPk(tweet.id, {
+            include: [
+                { model: User, attributes: ['id', 'username', 'avatar'] },
+                { model: Like },
+                { model: Retweet },
+                { model: Comment, include: [{ model: User, attributes: ['id', 'username', 'avatar'] }] }
+            ]
+        });
+
+        res.json(updatedTweet);
     } catch (error) {
         res.status(500).json({ error: error.message });
     }

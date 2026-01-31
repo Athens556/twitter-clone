@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useParams } from 'react-router-dom';
 import TweetCard from '../components/TweetCard';
+import InterestSelector from '../components/InterestSelector';
 import { useAuth } from '../context/AuthContext';
 
 import Layout from '../components/Layout';
@@ -62,6 +63,10 @@ const Profile = () => {
     if (loading) return <div style={{ color: 'white' }}>Loading...</div>;
     if (!profileUser) return <div style={{ color: 'white' }}>User not found</div>;
 
+    const handleInterestUpdate = (newInterests) => {
+        setProfileUser(prev => ({ ...prev, interests: newInterests }));
+    };
+
     return (
         <Layout>
             <div style={styles.header}>
@@ -83,6 +88,13 @@ const Profile = () => {
                     </button>
                 )}
             </div>
+
+            {currentUser && currentUser.id === profileUser.id && (
+                <InterestSelector
+                    interests={profileUser.interests}
+                    onUpdate={handleInterestUpdate}
+                />
+            )}
 
             <div style={styles.feed}>
                 {tweets.map(tweet => (

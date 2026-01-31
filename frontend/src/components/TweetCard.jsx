@@ -91,6 +91,26 @@ const TweetCard = ({ tweet, onCommentAdded }) => {
 
     const avatarUrl = tweet.User?.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${tweet.User?.username}`;
 
+    const handleVisibilityChange = async (newVisibility) => {
+        try {
+            const token = localStorage.getItem('token');
+            const res = await axios.patch(`/api/tweets/${tweet.id}/visibility`,
+                { visibility: newVisibility },
+                { headers: { Authorization: `Bearer ${token}` } }
+            );
+            // Close menu
+            setShowMenu(false);
+            // Optionally notify parent to update list, or we can just rely on local prop update if parent refetches?
+            // Ideally onCommentAdded refetches. We can reuse that or reload.
+            // Let's reload for simplicity or call onCommentAdded if it acts as generic refresh.
+            if (onCommentAdded) onCommentAdded();
+            else window.location.reload();
+        } catch (err) {
+            console.error('Failed to update visibility', err);
+            alert('Failed to update visibility');
+        }
+    };
+
     return (
         <div style={styles.card} onClick={() => window.open(`/share/${tweet.shareToken}`, '_blank')}>
             <img
@@ -132,6 +152,25 @@ const TweetCard = ({ tweet, onCommentAdded }) => {
                                                 .catch(err => console.error(err));
                                         }
                                     }}>Delete</button>
+                                )}
+
+                                {String(tweet.User?.id) === String(JSON.parse(localStorage.getItem('user'))?.id) && (
+                                    <div style={{ ...styles.menuItem, borderTop: '1px solid #333', cursor: 'default' }} onClick={e => e.stopPropagation()}>
+                                        <div style={{ marginBottom: '5px', fontSize: '12px', color: '#888' }}>Visibility</div>
+                                        {['public', 'followers', 'private'].map(v => (
+                                            <div
+                                                key={v}
+                                                style={{
+                                                    ...styles.visibilityOption,
+                                                    fontWeight: tweet.visibility === v ? 'bold' : 'normal',
+                                                    color: tweet.visibility === v ? 'var(--primary-color)' : 'white'
+                                                }}
+                                                onClick={() => handleVisibilityChange(v)}
+                                            >
+                                                {v.charAt(0).toUpperCase() + v.slice(1)}
+                                            </div>
+                                        ))}
+                                    </div>
                                 )}
                             </div>
                         )}
@@ -294,6 +333,11 @@ const styles = {
         alignItems: 'center',
         gap: '5px',
         fontWeight: 'bold'
+    },
+    visibilityOption: {
+        padding: '5px 10px',
+        cursor: 'pointer',
+        fontSize: '13px'
     }
 };
 

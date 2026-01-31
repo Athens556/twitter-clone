@@ -7,10 +7,13 @@ import TweetCard from '../components/TweetCard';
 const Home = () => {
     const [tweets, setTweets] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [activeTab, setActiveTab] = useState('following'); // 'following' or 'foryou'
 
     const fetchTweets = async () => {
+        setLoading(true);
         try {
-            const res = await axios.get('/api/tweets');
+            const endpoint = activeTab === 'following' ? '/api/tweets' : '/api/tweets/recommended';
+            const res = await axios.get(endpoint);
             setTweets(res.data);
             setLoading(false);
         } catch (error) {
@@ -21,12 +24,14 @@ const Home = () => {
 
     useEffect(() => {
         fetchTweets();
-    }, []);
+    }, [activeTab]);
 
     const handleTweetCreated = (newTweet) => {
-        // Add new tweet to top of list
-        setTweets([newTweet, ...tweets]);
-        // Optionally refetch to get full associated data (user, etc)
+        // If in 'following' tab, add to top. Else, maybe switch tab or valid?
+        // Simple: Just refresh.
+        if (activeTab === 'following') {
+            setTweets([newTweet, ...tweets]);
+        }
         fetchTweets();
     };
 
@@ -34,14 +39,37 @@ const Home = () => {
         <Layout>
             <div style={styles.header}>
                 <h2 style={styles.title}>Home</h2>
+                <div style={styles.tabs}>
+                    <div
+                        style={{ ...styles.tab, borderBottom: activeTab === 'following' ? '4px solid var(--primary-color)' : 'none', color: activeTab === 'following' ? 'white' : 'var(--secondary-text)' }}
+                        onClick={() => setActiveTab('following')}
+                    >
+                        Following
+                    </div>
+                    <div
+                        style={{ ...styles.tab, borderBottom: activeTab === 'foryou' ? '4px solid var(--primary-color)' : 'none', color: activeTab === 'foryou' ? 'white' : 'var(--secondary-text)' }}
+                        onClick={() => setActiveTab('foryou')}
+                    >
+                        For You
+                    </div>
+                </div>
             </div>
-            <TweetInput onTweetCreated={handleTweetCreated} />
+            {activeTab === 'following' && <TweetInput onTweetCreated={handleTweetCreated} />}
+
             {loading ? (
                 <div style={styles.loading}>Loading...</div>
             ) : (
-                tweets.map(tweet => (
-                    <TweetCard key={tweet.id} tweet={tweet} />
-                ))
+                <>
+                    {activeTab === 'foryou' && tweets.length === 0 && (
+                        <div style={{ padding: '20px', textAlign: 'center', color: 'var(--secondary-text)' }}>
+                            <p>No recommendations yet.</p>
+                            <p style={{ fontSize: '14px' }}>Update your interests in your profile to see more!</p>
+                        </div>
+                    )}
+                    {tweets.map(tweet => (
+                        <TweetCard key={tweet.id} tweet={tweet} />
+                    ))}
+                </>
             )}
         </Layout>
     );
@@ -49,7 +77,6 @@ const Home = () => {
 
 const styles = {
     header: {
-        padding: '15px',
         borderBottom: '1px solid var(--border-color)',
         position: 'sticky',
         top: 0,
@@ -60,6 +87,23 @@ const styles = {
     title: {
         fontSize: '20px',
         fontWeight: 'bold',
+        padding: '15px 15px 5px 15px',
+    },
+    tabs: {
+        display: 'flex',
+        width: '100%',
+    },
+    tab: {
+        flex: 1,
+        textAlign: 'center',
+        padding: '15px 0',
+        cursor: 'pointer',
+        fontWeight: 'bold',
+        fontSize: '15px',
+        transition: 'background-color 0.2s',
+        ':hover': {
+            backgroundColor: 'rgba(255,255,255,0.1)'
+        }
     },
     loading: {
         padding: '20px',

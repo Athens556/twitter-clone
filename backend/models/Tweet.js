@@ -20,9 +20,13 @@ module.exports = (sequelize, DataTypes) => {
         visibility: {
             type: DataTypes.ENUM('public', 'followers', 'private'),
             defaultValue: 'public'
+        },
+        tags: {
+            type: DataTypes.ARRAY(DataTypes.STRING),
+            defaultValue: []
         }
     }, {
-        paranoid: true
+        paranoid: true // Enable soft deletes
     });
 
     return Tweet;

@@ -46,7 +46,13 @@ const SingleTweet = () => {
                 </div>
                 {tweet && (
                     <>
-                        <TweetCard tweet={tweet} onCommentAdded={fetchTweet} />
+                        {tweet.deletedAt ? (
+                            <div style={{ padding: '20px', borderBottom: '1px solid var(--border-color)', color: 'var(--secondary-text)', fontStyle: 'italic' }}>
+                                This tweet has been deleted.
+                            </div>
+                        ) : (
+                            <TweetCard tweet={tweet} onCommentAdded={fetchTweet} />
+                        )}
                         <div style={styles.commentsSection}>
                             <h3>Comments</h3>
                             {tweet.Comments && tweet.Comments.length > 0 ? (
